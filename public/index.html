@@ -124,12 +124,14 @@ body.fever #fever{color:#ffd54a}
 #qbar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;max-width:680px}
 #qbar button{min-height:30px;font-size:13px;padding:1px 8px}
 #qbar button.on{background:var(--clean)}
+#tbar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;max-width:680px}#tbar[hidden]{display:none}#tbar button{min-height:32px;font-size:14px;padding:1px 10px;background:#7ffcff}#tbar button.on{background:#ffd54a}#tbar button:disabled{background:#33284a;color:var(--clean)}
 #glass .head{align-items:center}#combo{color:#ffd54a!important;font-size:17px!important;margin-left:auto}#foldBtn{min-height:28px;font-size:13px;padding:0 10px}
 #glass.min #pc,#glass.min #qbar{display:none}#glass.min .head{margin:0}
 #pc{display:block;border:3px solid var(--line);border-radius:6px;background:#556;touch-action:none;cursor:none;image-rendering:pixelated}
 @media(max-width:600px){#glass{bottom:6px;padding:6px}#ghint{display:none}}
 </style>
 <div id="glass" class="box">
+  <div id="tbar" hidden></div>
   <div id="qbar"></div>
   <div class="head"><b id="ghead">지금 닦는 창</b><b id="combo" aria-live="polite"></b><span id="ghint">끌어서 문지르기</span><button id="foldBtn" type="button">접기</button></div>
   <canvas id="pc" width="300" height="200" aria-label="유리창 클로즈업. 끌어서 먼지를 닦습니다."></canvas>
@@ -172,6 +174,7 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--mute);bo
       <li>아래 유리창을 끌어 문지르면 닦인다. 손이 아프면 1층 가게에서 <b>와이퍼 로봇</b>과 <b>청소 드론</b>을 들이자.</li>
       <li>W·A·S·D나 화살표로 리프트를 옮긴다. 모서리에서 계속 가면 옆면으로 돈다. 가게는 1층에만 있다.</li>
       <li>창 안에는 사무실, 고양이, 가끔 <b>셀럽</b>이나 <b>커플</b>이 있다. 특종 창은 품삯이 8배.</li>
+      <li>1층 가게의 <b>새로운 청소 방식</b>: 물대포로 멀리 쏘고(Q), 롤러로 지나가며 닦고, 대형 스퀴지로 한 면을 통째로 쓸고(E), 낙수로 아래층까지 씻는다.</li>
       <li>₩20,000 넘게 벌면 <b>초월</b>할 수 있다. 장비를 버리고 초월석을 얻어 영구 능력을 사고, 세계가 바뀐다.</li>
       <li>6초 안에 연달아 닦으면 <b>콤보</b>로 품삯이 오른다. 4분마다 30초 <b>피버 타임</b>(품삯 2배). 층을 다 닦으면 <b>층 보너스</b>.</li>
       <li>같은 방 코드로 들어온 친구들과 한 건물을 같이 닦는다. 돈과 장비는 각자.</li>
@@ -188,6 +191,7 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--mute);bo
   <div class="box">
     <h2>1층 장비 가게</h2>
     <p id="shopMsg" style="margin:0;color:var(--mute)">현금만 받습니다.</p>
+    <div class="sec">새로운 청소 방식</div><div id="cms"></div>
     <div class="sec">손 대신 일해 주는 것</div><div id="autos"></div>
     <div class="sec">걸레</div><div id="tools"></div>
     <div class="sec">소모품 · 1~4번 키로 사용</div><div id="cons"></div>
@@ -290,6 +294,17 @@ const ENH=[
  {id:'cbt',name:'콤보 집중력',max:6,base:800,grow:1.8,d:l=>`콤보 유지 ${6+l}초`},
  {id:'fv',name:'피버 연장',max:5,base:1500,grow:1.9,d:l=>`피버 ${30+l*6}초`},
  {id:'auto',name:'자동 운전',max:1,base:2500,grow:1,d:l=>l?'창이 다 닦이면 리프트가 다음 더러운 창으로 간다':'꺼짐'}];
+const CM=[
+ {id:'cannon',name:'물대포',max:1,base:800,grow:1,d:l=>l?'3D 화면을 누르고 있으면 그쪽 창에 물을 쏜다 (Q로 켜고 끄기)':'멀리 있는 창도 조준해서 물로 닦는다'},
+ {id:'cpow',name:'물대포 수압',req:'cannon',max:10,base:600,grow:1.5,d:l=>`수압 +${l*25}% · 사거리 +${l*12} · 범위 ${1+Math.floor(l/3)}칸`},
+ {id:'ctank',name:'물탱크',req:'cannon',max:8,base:500,grow:1.5,d:l=>`물 ${100+l*50}L`},
+ {id:'roller',name:'롤러 브러시',max:1,base:1500,grow:1,d:l=>'리프트에 회전 롤러를 단다. 움직이는 동안 지나가는 창이 닦인다'},
+ {id:'rpow',name:'롤러 회전력',req:'roller',max:10,base:800,grow:1.5,d:l=>`롤러 힘 +${l*30}%`},
+ {id:'sweep',name:'대형 레일 스퀴지',max:1,base:6000,grow:1,d:l=>'옥상에서 거대한 스퀴지를 내려 한 면을 꼭대기부터 1층까지 훑는다. 먼지를 크게 덜어 내고, 얇은 창은 그대로 끝난다 (E)'},
+ {id:'swid',name:'스퀴지 폭',req:'sweep',max:6,base:3000,grow:1.6,d:l=>`폭 ${3+l*2}칸`},
+ {id:'scd',name:'스퀴지 충전',req:'sweep',max:6,base:2500,grow:1.6,d:l=>`다시 쓰기까지 ${120-l*12}초`},
+ {id:'drip',name:'낙수 효과',max:5,base:1000,grow:1.7,d:l=>l?`창을 다 닦으면 구정물이 아래 ${l}층까지 흘러 씻어 낸다 (연쇄)`:'없음'}];
+const ALLEN=[...ENH,...CM];
 const enPrice=(e,l)=>Math.round(e.base*Math.pow(e.grow,l));
 const TNODES=[
  {id:'hand',name:'빛의 손',cost:1,d:'닦는 힘 ×1.5 (영구)'},
@@ -372,7 +387,7 @@ const calcPay=(f,id)=>{const T=WT[WTI[id]],sc=SCOOP[sceneOf(id)];return Math.rou
 if(!window.THREE){document.body.insertAdjacentHTML('beforeend','<div class="modal on"><div class="box"><h2>3D 엔진을 불러오지 못했습니다</h2><p>네트워크를 확인하고 새로고침해 주세요.</p></div></div>');throw new Error('no three')}
 
 // ================= 사운드 =================
-let ac=null,sfxBus,musicBus,revIn,scrubG,scrubF,windG,windF,motorG,motorO,noiseBuf,wipeRate=0;
+let ac=null,sprayG,sprayF,sfxBus,musicBus,revIn,scrubG,scrubF,windG,windF,motorG,motorO,noiseBuf,wipeRate=0;
 function initAudio(){if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
  try{ac=new (window.AudioContext||window.webkitAudioContext)();const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;const master=ac.createGain();master.gain.value=0.9;master.connect(comp);comp.connect(ac.destination);
   sfxBus=ac.createGain();sfxBus.gain.value=S.sfx?1:0;sfxBus.connect(master);musicBus=ac.createGain();musicBus.gain.value=S.bgm?0.32:0;musicBus.connect(master);
@@ -380,7 +395,7 @@ function initAudio(){if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});
   const ir=ac.createBuffer(2,ac.sampleRate*2.2,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.6)}
   const rev=ac.createConvolver();rev.buffer=ir;revIn=ac.createGain();revIn.gain.value=0.3;revIn.connect(rev);rev.connect(master);
   const loop=(f,q,type)=>{const n=ac.createBufferSource();n.buffer=noiseBuf;n.loop=true;const flt=ac.createBiquadFilter();flt.type=type;flt.frequency.value=f;flt.Q.value=q;const g=ac.createGain();g.gain.value=0;n.connect(flt);flt.connect(g);g.connect(sfxBus);n.start();return [g,flt]};
-  [scrubG,scrubF]=loop(2600,1.6,'bandpass');[windG,windF]=loop(420,0.7,'lowpass');
+  [scrubG,scrubF]=loop(2600,1.6,'bandpass');[sprayG,sprayF]=loop(1500,0.6,'bandpass');[windG,windF]=loop(420,0.7,'lowpass');
   motorO=ac.createOscillator();motorO.type='sawtooth';motorO.frequency.value=48;const mf=ac.createBiquadFilter();mf.type='lowpass';mf.frequency.value=220;motorG=ac.createGain();motorG.gain.value=0;motorO.connect(mf);mf.connect(motorG);motorG.connect(sfxBus);motorO.start();
   startMusic()}catch(e){ac=null}}
 function voice(type,f,t0,a,peak,dec,opt={}){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(opt.to)o.frequency.exponentialRampToValueAtTime(opt.to,t0+(opt.glide||dec));if(opt.det)o.detune.value=opt.det;
@@ -415,6 +430,7 @@ function audioTick(dt,moving){if(!ac)return;const now=ac.currentTime;wipeRate*=M
  scrubG.gain.setTargetAtTime(g,now,0.04);scrubF.frequency.setTargetAtTime(2200+Math.min(2600,wipeRate*5),now,0.05);
  if(wipeRate>40&&Math.random()<Math.min(0.25,wipeRate/2500))SFX.squeak();
  const w=wx().k,alt=S.fy/NF;windG.gain.setTargetAtTime((OPN.on?0.01:0.012+alt*0.04+(w==='wind'?0.08:w==='sand'?0.06:w==='rain'?0.05:0)),now,0.5);windF.frequency.setTargetAtTime(w==='rain'?2400:w==='sand'?900:350+alt*400,now,0.5);
+ sprayG.gain.setTargetAtTime(spraying&&cannonMode&&water>0?0.15:0,now,0.05);sprayF.frequency.setTargetAtTime(1200+Math.random()*600,now,0.1);
  motorG.gain.setTargetAtTime(moving?0.04:0,now,0.08);motorO.frequency.setTargetAtTime(moving?44+UPS.m.vals[S.up.m]*3:40,now,0.1)}
 addEventListener('pointerdown',initAudio);addEventListener('keydown',initAudio);
 
@@ -649,7 +665,7 @@ function completeWindow(p){const id=p.id,now=performance.now();combo=now-comboT<
  if(sc){SFX.scoop();banner('특종!',kind==='celeb'?'셀럽을 봤다 · 품삯 8배':'커플을 봤다 · 품삯 8배')}
  if(combo>1&&combo%10===0){banner(`${combo} 콤보!`,`품삯 ×${comboMul().toFixed(1)}`);SFX.milestone()}
  if(S.total%100===0)setTimeout(()=>{banner(`경력 ${S.total.toLocaleString('ko-KR')}장`,`이제 창마다 +${won(careerBonus())}`);SFX.milestone()},400);
- msProg('cnt',1);if(T.k==='gold'||T.k==='dia')msProg('gold',1);if(sc)msProg('special',1);msProg('combo',combo,'max');
+ msProg('cnt',1);if(T.k==='gold'||T.k==='dia')msProg('gold',1);if(sc)msProg('special',1);msProg('combo',combo,'max');dripFrom(id,true);
  onLocalClean(id);dirtyNet=true;saveSoon();hud()}
 // 미션
 function newMission(){const f=Math.round(S.fy),p=pay(f),have=S.ms.map(m=>m.k),pool=['cnt','cnt','gold','combo','item','high','special'].filter(k=>!have.includes(k)),k=pool[Math.floor(Math.random()*pool.length)]||'cnt',rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -719,6 +735,61 @@ function satTick(dt){for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.life-
 function droneClean(id,mul=0.6,quiet){if(isClean(id))return;const f=floorOf(id),earn=Math.round(calcPay(f,id)*mul);myBits[id>>3]|=1<<(id&7);localNow=true;markShared(id);localNow=false;dirtMap.delete(id);earn$(earn);onLocalClean(id);recent.push(id);if(recent.length>40)recent.shift();msProg('cnt',1);dirtyNet=true;saveSoon();
  if(!quiet&&performance.now()-droneToastT>5000){droneToastT=performance.now();toast(`드론이 ${f+1}층 창을 닦았다 +${won(earn)}`)}}
 
+// ================= 새로운 청소 방식 =================
+function dmgWindow(id,amt,src){if(id<0||isClean(id))return false;const d=getDirt(id);let ch=false;
+ for(let i=0;i<d.a.length;i++)if(d.a[i]>0){d.a[i]=Math.max(0,d.a[i]-amt*(0.7+((i*31+id)%13)/20));ch=true}
+ if(!ch)return false;const lf=leftFrac(d);if(lf<=0.04){finishOther(id,src);return true}paintWin(id,1-lf);return false}
+const SRCMUL={cannon:0.6,roller:0.7,sweep:0.25,drip:0.5},SRCNAME={cannon:'물대포',roller:'롤러',drip:'낙수'};let otherToastT=0,otherSum=0,otherCnt=0,dripBudget=0;const sweepStat={n:0,e:0};
+function finishOther(id,src){if(isClean(id))return;const f=floorOf(id),now=performance.now(),cmb=false;if(cmb){combo=now-comboT<comboWin()?combo+1:1;comboT=now}
+ const earn=Math.round(calcPay(f,id)*(SRCMUL[src]||0.6)*(cmb?comboMul():1));myBits[id>>3]|=1<<(id&7);localNow=true;markShared(id);localNow=false;dirtMap.delete(id);earn$(earn);if(cmb)S.total++;
+ onLocalClean(id);recent.push(id);if(recent.length>40)recent.shift();msProg('cnt',1);if(cmb)msProg('combo',combo,'max');dirtyNet=true;saveSoon();
+ const p=panel.find(q=>q.id===id);if(p){flashes.push({x0:p.x0,y0:p.y0,t:now,txt:'+'+won(earn)});SFX.clean(1+Math.min(combo-1,12)*0.03)}else if(src!=='sweep'&&Math.random()<0.6)SFX.coin();
+ if(src==='sweep'){sweepStat.n++;sweepStat.e+=earn}else{otherSum+=earn;otherCnt++;if(now-otherToastT>2500){otherToastT=now;toast(`${SRCNAME[src]} 창 ${otherCnt}장 +${won(otherSum)}${combo>1&&cmb?' · 콤보 '+combo:''}`);otherSum=0;otherCnt=0}}
+ if(src!=='sweep')dripFrom(id,src!=='drip')}
+function idXY(id){const f=floorOf(id),n=floorCols[f],r=id-offs[f*4],k=Math.floor(r/n),j=r%n;return{f,k,j,x:(j-(n-1)/2)*CW}}
+function idAtX(f,k,x,dj=0){if(f<0||f>=NF)return -1;const n=floorCols[f],j=Math.round(x/CW+(n-1)/2)+dj;return j>=0&&j<n?idOf(f,k,j):-1}
+function dripFrom(id,primary){const L=enL('drip');if(!L)return;if(primary)dripBudget=14;const {f,k,x}=idXY(id);
+ for(let d=1;d<=L&&dripBudget>0;d++){const b=idAtX(f-d,k,x);if(b<0)break;dripBudget--;dmgWindow(b,0.4,'drip');if(d===1&&Math.random()<0.5){windowPos(b,tmpV,0.4);dripFx(tmpV)}}}
+const drips=[];function dripFx(v){const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.3,0.12),new THREE.MeshBasicMaterial({color:0x6fb8ff,transparent:true}));m.position.copy(v);m.position.y+=FH;scene.add(m);drips.push({m,life:0.6})}
+// 롤러 브러시
+let rPrevF=null,rPrevX=0,rollerG=null,rollerC=null;
+function rollerTick(dt){const on=enL('roller')>0;
+ if(on&&!rollerG){rollerG=new THREE.Group();rollerC=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,1,10),LM(0x3f8fe0));const st=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.02,0.52),LM(0xffffff));rollerC.add(st);rollerG.add(rollerC);rollerG.rotation.z=Math.PI/2;rollerG.position.set(0,0.75,-0.58);me.add(rollerG)}
+ if(rollerG){rollerG.visible=on;rollerG.scale.y=S.w*CW+0.2}
+ for(let i=drips.length-1;i>=0;i--){const d=drips[i];d.life-=dt;d.m.position.y-=dt*FH*2;d.m.material.opacity=d.life/0.6;if(d.life<=0){scene.remove(d.m);drips.splice(i,1)}}
+ const mv=rPrevF===null?0:Math.abs(S.fy-rPrevF)+Math.abs(S.lx-rPrevX);rPrevF=S.fy;rPrevX=S.lx;if(!on||!S.room||OPN.on||mv<0.0005||mv>3)return;
+ rollerC.rotation.y+=mv*6;const amt=mv*0.25*(1+enL('rpow')*0.3);let any=false;panel.forEach(p=>{if(p.id>=0&&!isClean(p.id)){dmgWindow(p.id,amt,'roller');any=true}});if(any){wipeRate+=mv*60;lastWipeT=performance.now()}}
+// 물대포
+let cannonMode=false,spraying=false,sprayXY=null,sprayPt=null,sprayHitT=0,water=100;const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),nz=new THREE.Vector3();
+const waterMax=()=>100+enL('ctank')*50;
+const NSP=60,spPos=new Float32Array(NSP*3),spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));const spPts=new THREE.Points(spGeo,new THREE.PointsMaterial({color:0xa8ecff,size:0.32}));spPts.frustumCulled=false;spPts.visible=false;scene.add(spPts);
+function toggleCannon(){if(!enL('cannon'))return;cannonMode=!cannonMode;spraying=false;toast(cannonMode?'물대포 켬 · 3D 화면을 누르고 있으면 물이 나간다':'물대포 끔 · 끌면 다시 시점이 돈다');hud()}
+function cannonTick(dt,t){if(!enL('cannon'))cannonMode=false;canvas.style.cursor=cannonMode?'crosshair':'';
+ const act=spraying&&cannonMode&&water>0&&!!S.room&&!OPN.on;spPts.visible=act&&!!sprayPt;
+ if(!act){water=Math.min(waterMax(),water+dt*12);if(!spraying)sprayPt=null;return}
+ water=Math.max(0,water-dt*30);if(water<=0)toast('물이 떨어졌다. 잠시 쉬면 다시 찬다');sprayHitT-=dt;
+ if(sprayHitT<=0&&sprayXY){sprayHitT=0.08;const r=canvas.getBoundingClientRect();ndc.set((sprayXY.x-r.left)/r.width*2-1,-(sprayXY.y-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);ray.far=cam.position.distanceTo(me.position)+30+enL('cpow')*12;
+  const h=ray.intersectObject(wins)[0];sprayPt=null;
+  if(h&&h.instanceId!=null){sprayPt=h.point.clone();const {f,k,x}=idXY(h.instanceId),rr=1+Math.floor(enL('cpow')/3),pw=0.06*(1+enL('cpow')*0.25);
+   for(let df=-rr;df<=rr;df++)for(let dj=-rr;dj<=rr;dj++){const id=idAtX(f+df,k,x,dj);if(id>=0)dmgWindow(id,pw/(1+Math.abs(df)+Math.abs(dj)),'cannon')}}}
+ if(sprayPt){nz.copy(me.position);nz.y+=1.7;for(let i=0;i<NSP;i++){const u=((i/NSP)+t/350)%1,sg=Math.sin(u*Math.PI);spPos[i*3]=nz.x+(sprayPt.x-nz.x)*u+(Math.random()-.5)*0.18*u;spPos[i*3+1]=nz.y+(sprayPt.y-nz.y)*u+sg*0.6;spPos[i*3+2]=nz.z+(sprayPt.z-nz.z)*u+(Math.random()-.5)*0.18*u}spGeo.attributes.position.needsUpdate=true}}
+// 대형 레일 스퀴지
+let sweepCd=0,sweepOn=null;const sweepW=()=>3+enL('swid')*2,sweepCdMax=()=>120-enL('scd')*12;
+function startSweep(){if(!enL('sweep')||!S.room||OPN.on)return;if(sweepOn){toast('대형 스퀴지가 이미 내려가는 중');return}if(sweepCd>0){toast(`대형 스퀴지 충전 중 · ${Math.ceil(sweepCd)}초`);return}
+ const g=new THREE.Group(),bar=new THREE.Mesh(new THREE.BoxGeometry(1,0.55,0.5),LM(0xffcf2a)),rub=new THREE.Mesh(new THREE.BoxGeometry(1,0.16,0.62),LM(0x222831)),mist=new THREE.Mesh(new THREE.BoxGeometry(1,1.6,0.05),new THREE.MeshBasicMaterial({color:0xbff4ff,transparent:true,opacity:.35}));rub.position.y=-0.32;mist.position.set(0,1.1,0.1);g.add(bar,rub,mist);scene.add(g);
+ sweepOn={k:S.k,x:S.lx,fy:NF,last:NF,g};sweepStat.n=0;sweepStat.e=0;sweepCd=sweepCdMax();banner('대형 스퀴지 출동!',`${FACEL[S.k]} 면 · 폭 ${sweepW()}칸 · 꼭대기부터`);SFX.laser();hud()}
+function sweepTick(dt){if(sweepCd>0&&!sweepOn)sweepCd=Math.max(0,sweepCd-dt);const q=sweepOn;if(!q)return;q.fy-=dt*NF/20;const w=sweepW();
+ while(q.last-1>=Math.max(0,Math.ceil(q.fy))){q.last--;for(let dj=-Math.floor(w/2);dj<w-Math.floor(w/2);dj++){const id=idAtX(q.last,q.k,q.x,dj);if(id>=0)dmgWindow(id,1.4,'sweep')}if(q.last%6===0)wipeRate+=40}
+ const f=Math.max(0,Math.min(NF-1,Math.round(q.fy))),n=floorCols[f],a=q.k*Math.PI/2,sa=Math.sin(a),ca=Math.cos(a),half=n*CW/2+0.5;q.g.position.set(ca*q.x+sa*half,Math.max(0,q.fy)*FH+FH*0.9,-sa*q.x+ca*half);q.g.rotation.y=a;q.g.scale.x=w*CW;
+ if(q.fy<=0){scene.remove(q.g);sweepOn=null;banner('대형 스퀴지 끝',`창 ${sweepStat.n}장 · +${won(sweepStat.e)}`);SFX.milestone();hud()}}
+const tbBtn={};[['cannon'],['sweep'],['roller']].forEach(([k])=>{const b=document.createElement('button');b.type='button';tbBtn[k]=b;$('tbar').append(b)});
+tbBtn.cannon.onclick=()=>toggleCannon();tbBtn.sweep.onclick=()=>startSweep();tbBtn.roller.disabled=true;
+function updTbar(){const c=enL('cannon'),sw=enL('sweep'),ro=enL('roller');tbBtn.cannon.hidden=!c;tbBtn.sweep.hidden=!sw;tbBtn.roller.hidden=!ro;$('tbar').hidden=!(c||sw||ro);
+ tbBtn.cannon.textContent=`Q 물대포 ${cannonMode?'켬':'끔'} · 물 ${Math.round(water)}/${waterMax()}`;tbBtn.cannon.classList.toggle('on',cannonMode);
+ tbBtn.sweep.textContent=sweepOn?'E 대형 스퀴지 내려가는 중':sweepCd>0?`E 대형 스퀴지 ${Math.ceil(sweepCd)}초`:'E 대형 스퀴지 발사';tbBtn.sweep.classList.toggle('on',!sweepOn&&sweepCd<=0);
+ tbBtn.roller.textContent='롤러 · 움직이면 닦임'}
+addEventListener('keydown',e=>{if(OPN.on||e.target.tagName==='INPUT')return;if(e.code==='KeyQ')toggleCannon();if(e.code==='KeyE')startSweep()});
+
 // ================= 이동 =================
 const keys={up:0,down:0,left:0,right:0};let autoDown=false;
 const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
@@ -750,9 +821,9 @@ function moveLift(dt){if(OPN.on)return;const sp=UPS.m.vals[S.up.m]*wx().spd*(Dat
 
 // ================= 카메라 =================
 let yaw=0,pitch=0.18,dist=13,mapView=false,drag=null;const camT=new THREE.Vector3(),camP=new THREE.Vector3(),lp=new THREE.Vector3();
-canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*0.005;pitch=Math.max(-0.3,Math.min(1.3,pitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
-canvas.addEventListener('pointerup',()=>drag=null);
+canvas.addEventListener('pointerdown',e=>{if(cannonMode){spraying=true;sprayXY={x:e.clientX,y:e.clientY};sprayHitT=0;canvas.setPointerCapture(e.pointerId);initAudio();return}drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(spraying){sprayXY={x:e.clientX,y:e.clientY};return}if(!drag)return;yaw-=(e.clientX-drag.x)*0.005;pitch=Math.max(-0.3,Math.min(1.3,pitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',()=>{drag=null;spraying=false});canvas.addEventListener('pointercancel',()=>{drag=null;spraying=false});
 canvas.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(900,dist*(1+Math.sign(e.deltaY)*0.12)));e.preventDefault()},{passive:false});
 
 // ================= 멀티플레이 공통 =================
@@ -788,7 +859,7 @@ function hud(){const f=Math.round(S.fy);$('money').textContent=won(S.money);$('w
  $('roomCode').textContent=S.room||'-';setLabel(myLabel,(S.tr?'★'+S.tr+' ':'')+(S.nick||'나')+' (나)');setHalo(me,trHas('halo'));$('trv').textContent=`${S.tr}회 · 석 ${S.stones}`+(stonesNow()>=2?` · 지금 +${stonesNow()}`:'');
  const bt=S.up.bot?` · 로봇 ${UPS.bot.lbl[S.up.bot]} 작동 중`:'';$('ghead').textContent=`${f+1}층 ${FACEL[S.k]} · ${S.w}칸 × ${S.h}층${bt}`;$('ghint').textContent=(S.up.hv?'올리고 움직이기':'끌어서 문지르기')+(curTool().auto?' · 대고 있으면 돈다':'');
  const cAct=performance.now()-comboT<comboWin()&&combo>1;$('combo').textContent=cAct?`콤보 ${combo} · ×${comboMul().toFixed(1)}`:'';
- feverCheck();if(S.room)msProg('high',f+1,'max');renderMissions();updQbar();if(S.room&&n>=TOTAL&&!S.endR[S.room])showEnd();renderPlayers();drawMini()}
+ feverCheck();if(S.room)msProg('high',f+1,'max');renderMissions();updQbar();updTbar();if(S.room&&n>=TOTAL&&!S.endR[S.room])showEnd();renderPlayers();drawMini()}
 function drawMini(){const c=$('mini');if(!c.offsetWidth)return;const W=c.width,H=c.height,g=c.getContext('2d');g.clearRect(0,0,W,H);
  const fh=(H-4)/NF,sc=(W-60)/58;g.font='12px "DotGothic16"';
  for(let f=0;f<NF;f++){const n=floorCols[f],base=offs[f*4];let cl=0;for(let i=0;i<n*4;i++)cl+=hasBit(shared,base+i);const fr=cl/(n*4),w=n*sc,x=(W-60-w)/2+4,y=H-2-(f+1)*fh;
@@ -813,16 +884,18 @@ addEventListener('keydown',e=>{if(OPN.on||e.target.tagName==='INPUT')return;cons
 // ================= 가게 =================
 function upRow(k,u,at1){const lv=S.up[k],nx=lv+1<u.vals.length?lv+1:-1;
  return `<div class="item"><div><h3>${u.name} <span style="color:var(--clean)">${upLbl(u,lv)}</span></h3><p>${u.d}</p></div><div>${nx<0?'<button disabled>최대</button>':`<span class="price">${won(u.price[nx])}</span> <button data-up="${k}" ${!at1||S.money<u.price[nx]?'disabled':''}>→ ${upLbl(u,nx)}</button>`}</div></div>`}
+function enRow(e,at1){const l=enL(e.id),mx=l>=e.max,pr=enPrice(e,l);return `<div class="item"><div><h3>${e.name} <span style="color:var(--clean)">${e.max===1?(l?'보유':''):'Lv.'+l+(mx?' 최대':'')}</span></h3><p>${e.d(l)}${mx||e.max===1?'':' → '+e.d(l+1)}</p></div><div>${mx?`<button disabled>${e.max===1?'보유':'최대'}</button>`:`<span class="price">${won(pr)}</span> <button data-en="${e.id}" ${!at1||S.money<pr?'disabled':''}>${e.max===1?'사기':'강화'}</button>`}</div></div>`}
 function renderShop(){const at1=Math.round(S.fy)===0;$('shopMsg').textContent=at1?`지갑 ${won(S.money)} · 현금만 받습니다.`:`가게는 1층에 있습니다. 지금 ${Math.round(S.fy)+1}층. 구경만 하세요.`;
  $('autos').innerHTML=Object.entries(UPS).filter(([k,u])=>u.auto).map(([k,u])=>upRow(k,u,at1)).join('');
  $('tools').innerHTML=TOOLS.filter(t=>!t.req||trHas(t.req)).map(t=>{const own=S.owned.includes(t.id),use=S.tool===t.id;
   return `<div class="item"><div><h3>${t.name}</h3><p>${t.d} 범위 ${Math.round(t.r*100)} · 힘 ${Math.round(t.s*100)}${t.auto?' · 대고만 있어도 닦임':''}</p></div><div>${own?`<button data-use="${t.id}" ${use?'disabled':''}>${use?'사용 중':'들기'}</button>`:`<span class="price">${won(t.price)}</span> <button data-buy="${t.id}" ${!at1||S.money<t.price?'disabled':''}>사기</button>`}</div></div>`}).join('');
  $('cons').innerHTML=ITEMS.map(it=>`<div class="item"><div><h3>${it.name} <span style="color:var(--clean)">보유 ${S.inv[it.id]||0}</span></h3><p>${it.d}</p></div><div><span class="price">${won(it.price)}</span> <button data-cons="${it.id}" ${!at1||S.money<it.price?'disabled':''}>사기</button></div></div>`).join('');
+ $('cms').innerHTML=CM.filter(e=>!e.req||enL(e.req)).map(e=>enRow(e,at1)).join('');
  $('enh').innerHTML=ENH.map(e=>{const l=enL(e.id),mx=l>=e.max,pr=enPrice(e,l);return `<div class="item"><div><h3>${e.name} <span style="color:var(--clean)">Lv.${l}${mx?' 최대':''}</span></h3><p>${e.d(l)}${mx?'':' → '+e.d(l+1)}</p></div><div>${mx?'<button disabled>최대</button>':`<span class="price">${won(pr)}</span> <button data-en="${e.id}" ${!at1||S.money<pr?'disabled':''}>강화</button>`}</div></div>`}).join('');
  $('ups').innerHTML=Object.entries(UPS).filter(([k,u])=>!u.auto).map(([k,u])=>upRow(k,u,at1)).join('')}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(Math.round(S.fy)!==0&&(b.dataset.buy||b.dataset.up||b.dataset.cons||b.dataset.en))return;
- if(b.dataset.en){const e=ENH.find(x=>x.id===b.dataset.en),l=e?enL(e.id):0,pr=e?enPrice(e,l):0;if(e&&l<e.max&&S.money>=pr){S.money-=pr;S.en[e.id]=l+1;SFX.buy();toast(`${e.name} Lv.${l+1}`)}}
+ if(b.dataset.en){const e=ALLEN.find(x=>x.id===b.dataset.en),l=e?enL(e.id):0,pr=e?enPrice(e,l):0;if(e&&l<e.max&&S.money>=pr){S.money-=pr;S.en[e.id]=l+1;SFX.buy();toast(`${e.name} Lv.${l+1}`)}}
  if(b.dataset.buy){const t=TOOLS.find(x=>x.id===b.dataset.buy);if(t&&S.money>=t.price){S.money-=t.price;S.owned.push(t.id);S.tool=t.id;toast(t.name+' 구입');SFX.buy()}}
  if(b.dataset.use){S.tool=b.dataset.use;SFX.blip()}
  if(b.dataset.cons){const it=ITEMS.find(x=>x.id===b.dataset.cons);if(it&&S.money>=it.price){S.money-=it.price;S.inv[it.id]=(S.inv[it.id]||0)+1;SFX.buy();toast(it.name+' 구입')}}
@@ -935,9 +1008,9 @@ function loop(t){const dt=Math.min(0.05,(t-prev)/1000);prev=t;
  moveLift(dt);
  const key=`${S.k},${Math.round(S.fy)},${Math.round(S.lx*2)},${S.w},${S.h}`;if(key!==panelKey){panelKey=key;buildPanel();hudT=0}
  if((pDown||hovering)&&curTool().auto&&lastP){if(scrub(lastP.x,lastP.y,0.5)){wipeRate+=8;lastWipeT=t}}
- autoDriveTick();botTick(dt);droneTick(dt,t);satTick(dt);
+ autoDriveTick();botTick(dt);droneTick(dt,t);satTick(dt);cannonTick(dt,t);sweepTick(dt);
  audioTick(dt,!!(keys.up||keys.down||keys.left||keys.right||autoDown));
- const a=liftPos(S.k,S.lx,S.fy,lp);me.position.copy(lp);me.rotation.y=a;shapeLift(me,S.w,S.h,NF*FH+5);
+ rollerTick(dt);const a=liftPos(S.k,S.lx,S.fy,lp);me.position.copy(lp);me.rotation.y=a;shapeLift(me,S.w,S.h,NF*FH+5);
  me.userData.wiping=!lookOpen&&(t-lastWipeT<260||(bot.on&&S.up.bot>0));animLift(me,t,dt);myLabel.visible=!OPN.on&&!lookOpen;
  const f0=Math.round(S.fy),n0=floorCols[Math.min(NF-1,f0)],half=n0*CW/2+0.08,sa=Math.sin(a),ca=Math.cos(a);
  const j0=Math.round(S.lx/CW+(n0-1)/2-(S.w-1)/2),cx=(j0+(S.w-1)/2-(n0-1)/2)*CW;
