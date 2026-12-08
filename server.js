@@ -78,6 +78,7 @@ io.on('connection', socket => {
     me.h = clamp(d.h, 1, 2, 1) | 0;
     me.n = clamp(d.n, 0, TOTAL, 0) | 0;
     me.wp = !!d.wp;
+    if (Array.isArray(d.lk)) me.lk = d.lk.slice(0, 6).map(v => (Number.isInteger(v) && v >= 0 && v < 10 ? v : 0));
   });
 
   socket.on('clean', id => {
